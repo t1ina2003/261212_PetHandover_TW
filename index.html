@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>毛孩使用說明書 PetHandover TW</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,'PingFang TC','Microsoft JhengHei',sans-serif;background:#f6f7fb;color:#17202b}
+.wrap{max-width:720px;margin:auto;padding:16px 16px 48px}h1{font-size:28px;margin:8px 0}h2{font-size:19px;margin:22px 0 10px}
+.sub{color:#5b6b7d;line-height:1.6}.card{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:12px;border:1px solid #cfd8e3;border-radius:10px;font-size:16px;background:#fff}
+button{background:#2456e6;color:#fff;border:0;border-radius:12px;padding:13px 18px;font-size:16px;font-weight:700;width:100%;margin-top:14px;cursor:pointer}
+button.ghost{background:#e8edf7;color:#2456e6}button.small{width:auto;padding:8px 12px;font-size:14px;margin:4px 4px 0 0}
+.row{display:flex;gap:10px}.row>*{flex:1}.tag{display:inline-block;background:#eef2ff;color:#2456e6;border-radius:999px;padding:4px 10px;font-size:13px;margin:2px}
+.meter{height:18px;background:#e5e9f0;border-radius:999px;overflow:hidden}.meter>i{display:block;height:100%;background:linear-gradient(90deg,#2eaf5f,#f5b301,#e33);transition:.4s}
+.big{font-size:40px;font-weight:800}.item{border-top:1px solid #edf0f5;padding:12px 0}.muted{color:#6b7a8d;font-size:14px;line-height:1.6}
+.check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid #edf0f5}.check input{width:22px;height:22px;flex:none}
+a{color:#2456e6}table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #e6ebf2;padding:9px 6px;text-align:left;vertical-align:top}
+.hero{border-radius:20px;padding:22px;color:#fff}.hero .sub{color:rgba(255,255,255,.9)}
+pre{white-space:pre-wrap;background:#101826;color:#d7e3ff;padding:14px;border-radius:12px;overflow:auto;font-size:13px;line-height:1.6}
+.step{display:flex;gap:12px}.num{flex:none;width:34px;height:34px;border-radius:50%;background:#2456e6;color:#fff;display:grid;place-items:center;font-weight:800}
+</style></head>
+<body><div class="wrap"><div class="hero" style="background:linear-gradient(135deg,#0f766e,#115e59)"><h1>🐾 毛孩使用說明書</h1><p class='sub'>出國、加班把毛孩交給保姆前，一張交接卡講清楚飲食、用藥、習性與緊急處理。</p></div>
+<div class="card"><h2>毛孩檔案</h2>
+<label>名字</label><input id="name" value="奶茶">
+<div class="row"><div><label>種類</label><select id="kind"><option>貓</option><option>狗</option><option>其他</option></select></div>
+<div><label>年齡</label><input id="age" value="3 歲"></div></div>
+<label>飲食（品牌／份量／時間）</label><textarea id="food" rows="2">主食罐半罐，早晚各一次；乾糧 30g 宵夜</textarea>
+<label>用藥／禁忌</label><textarea id="med" rows="2">無慢性用藥；對雞肉過敏，不要餵人類食物</textarea>
+<label>緊急聯絡人與動物醫院</label><input id="emg" value="家人（範例）；常去動物醫院（範例）">
+<button onclick="save()">儲存檔案</button></div>
+<div class="card"><h2>毛孩使用說明書（Codex 提出的差異化）</h2>
+<p class="muted">預先寫好情境處理方式，保姆遇到狀況不用猜。點情境看指引，可自行修改後儲存。</p>
+<div id="scenBtns"></div><label>這個情境怎麼做</label><textarea id="scenText" rows="3"></textarea>
+<button class="ghost" onclick="saveScen()">儲存這個情境指引</button></div>
+<div class="card"><h2>寄養交接任務</h2>
+<div class="row"><div><label>天數</label><input id="days" type="number" value="3" min="1" max="14"></div>
+<div><label>開始日期</label><input id="start" type="date"></div></div>
+<button onclick="genTasks()">產生每日任務清單</button><div id="tasks"></div></div>
+<div class="card"><h2>交接卡（傳給保姆）</h2><div id="card"></div>
+<button onclick="copyCard()">複製交接卡文字</button></div>
+
+<p class="muted">純前端 MVP：資料只存在你的手機瀏覽器（localStorage），不上傳。2026/12 三個 AI 協作專案之一。</p></div>
+<script>
+let scen=JSON.parse(localStorage.getItem('petScen')||'null')||{'拒吃':'先換溫水、把罐頭微溫；超過 24 小時不吃請聯絡飼主與醫院。','躲藏':'不要硬抓，放零食在躲藏處附近，讓牠自己出來。','嘔吐':'拍照記錄、移除食物 4 小時、給少量水；連續嘔吐或精神差立刻就醫。','亂叫／焦慮':'開熟悉的毯子與玩具，陪玩 10 分鐘，不要大聲斥責。'};
+let cur='拒吃';
+function renderScen(){scenBtns.innerHTML=Object.keys(scen).map(k=>`<button class="small ${k===cur?'':'ghost'}" onclick="cur='${k}';renderScen()">${k}</button>`).join('');scenText.value=scen[cur]}
+function saveScen(){scen[cur]=scenText.value;localStorage.setItem('petScen',JSON.stringify(scen));alert('已儲存')}
+function profile(){return{name:name.value,kind:kind.value,age:age.value,food:food.value,med:med.value,emg:emg.value}}
+function save(){localStorage.setItem('petProfile',JSON.stringify(profile()));renderCard();alert('已儲存到這支手機')}
+function renderCard(){const p=profile();card.innerHTML=`<div class="item"><b>${p.name}</b>（${p.kind}，${p.age}）<br>🍽️ ${p.food}<br>💊 ${p.med}<br>🚨 ${p.emg}<br><span class="muted">情境指引：${Object.entries(scen).map(([k,v])=>k+'：'+v).join('｜')}</span></div>`}
+function copyCard(){const p=profile();const s=`${p.name}（${p.kind}，${p.age}）\n飲食：${p.food}\n用藥/禁忌：${p.med}\n緊急：${p.emg}\n情境：`+Object.entries(scen).map(([k,v])=>k+'：'+v).join('；');
+navigator.clipboard.writeText(s).then(()=>alert('已複製，貼給保姆'))}
+function genTasks(){const d=Math.min(14,Math.max(1,+days.value||1));const base=start.value?new Date(start.value):new Date();
+const done=JSON.parse(localStorage.getItem('petDone')||'{}');let html='';
+for(let i=0;i<d;i++){const dt=new Date(base);dt.setDate(dt.getDate()+i);const ds=dt.toLocaleDateString('zh-TW');
+html+=`<h3>${ds}</h3>`+['早上餵食＋換水','清貓砂／散步','晚上餵食＋陪玩','拍照回報飼主'].map((t,j)=>{const id=ds+j;
+return `<label class="check"><input type="checkbox" ${done[id]?'checked':''} onchange="toggleDone('${id}',this.checked)"><span>${t}</span></label>`}).join('')}
+tasks.innerHTML=html}
+function toggleDone(id,v){const done=JSON.parse(localStorage.getItem('petDone')||'{}');done[id]=v;localStorage.setItem('petDone',JSON.stringify(done))}
+const saved=JSON.parse(localStorage.getItem('petProfile')||'null');if(saved){name.value=saved.name;kind.value=saved.kind;age.value=saved.age;food.value=saved.food;med.value=saved.med;emg.value=saved.emg}
+start.value=new Date().toISOString().slice(0,10);renderScen();renderCard();genTasks();
+</script></body></html>
